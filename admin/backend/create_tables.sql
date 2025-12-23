@@ -1,0 +1,47 @@
+-- 创建品牌表
+CREATE TABLE IF NOT EXISTS brands (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  logo VARCHAR(255) DEFAULT NULL,
+  status TINYINT DEFAULT 1,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- 创建型号表
+CREATE TABLE IF NOT EXISTS models (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  brand_id INT NOT NULL,
+  name VARCHAR(100) NOT NULL,
+  status TINYINT DEFAULT 1,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (brand_id) REFERENCES brands(id) ON DELETE CASCADE
+);
+
+-- 检查并添加cars表的brand_id字段
+SET @brand_id_exists = 0;
+SELECT COUNT(*) INTO @brand_id_exists FROM INFORMATION_SCHEMA.COLUMNS 
+WHERE TABLE_NAME = 'cars' AND COLUMN_NAME = 'brand_id' AND TABLE_SCHEMA = 'used_car_db';
+
+IF @brand_id_exists = 0 THEN
+  ALTER TABLE cars ADD COLUMN brand_id INT;
+END IF;
+
+-- 检查并添加cars表的model_id字段
+SET @model_id_exists = 0;
+SELECT COUNT(*) INTO @model_id_exists FROM INFORMATION_SCHEMA.COLUMNS 
+WHERE TABLE_NAME = 'cars' AND COLUMN_NAME = 'model_id' AND TABLE_SCHEMA = 'used_car_db';
+
+IF @model_id_exists = 0 THEN
+  ALTER TABLE cars ADD COLUMN model_id INT;
+END IF;
+
+-- 添加外键约束
+ALTER TABLE cars 
+ADD CONSTRAINT IF NOT EXISTS fk_cars_brand 
+FOREIGN KEY (brand_id) REFERENCES brands(id) ON DELETE SET NULL;
+
+ALTER TABLE cars 
+ADD CONSTRAINT IF NOT EXISTS fk_cars_model 
+FOREIGN KEY (model_id) REFERENCES models(id) ON DELETE SET NULL;
